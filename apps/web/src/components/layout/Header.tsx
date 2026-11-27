@@ -1,4 +1,4 @@
-import { Menu, Moon, Sun, LogOut, Monitor, Radio } from 'lucide-react';
+import { Menu, Moon, Sun, LogOut, Monitor } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/lib/auth';
 import { useTheme, type Theme } from '@/lib/theme';

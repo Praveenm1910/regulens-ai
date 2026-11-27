@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { queryClient, queryKeys } from './query';
+import { queryClient } from './query';
 import { API_BASE_URL } from './api';
 
 export interface RealtimeEvent {
@@ -33,17 +33,16 @@ export function useRealtime() {
 
             // Invalidate queries to reflect real-time updates across the console
             if (parsed.type === 'FINDING_REVIEWED') {
-              void queryClient.invalidateQueries({ queryKey: queryKeys.findings });
-              void queryClient.invalidateQueries({ queryKey: queryKeys.dashboardSummary });
-              void queryClient.invalidateQueries({ queryKey: queryKeys.reviewQueue });
-              void queryClient.invalidateQueries({ queryKey: queryKeys.auditLogs });
+              void queryClient.invalidateQueries({ queryKey: ['findings'] });
+              void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+              void queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
             } else if (parsed.type === 'WORKFLOW_STEP_COMPLETED') {
-              void queryClient.invalidateQueries({ queryKey: queryKeys.findings });
-              void queryClient.invalidateQueries({ queryKey: queryKeys.dashboardSummary });
-              void queryClient.invalidateQueries({ queryKey: queryKeys.regulations });
+              void queryClient.invalidateQueries({ queryKey: ['findings'] });
+              void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+              void queryClient.invalidateQueries({ queryKey: ['regulations'] });
             } else if (parsed.type === 'REGULATORY_UPDATE') {
-              void queryClient.invalidateQueries({ queryKey: queryKeys.regulations });
-              void queryClient.invalidateQueries({ queryKey: queryKeys.dashboardSummary });
+              void queryClient.invalidateQueries({ queryKey: ['regulations'] });
+              void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
             }
           } catch {
             // Ignore parse errors on ping/keep-alive frames
