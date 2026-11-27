@@ -45,6 +45,23 @@ class Settings(BaseSettings):
     demo_mode: bool = True
     high_confidence_threshold: float = 0.85
     medium_confidence_threshold: float = 0.65
+    keep_alive_enabled: bool = True
+    keep_alive_interval_seconds: int = 600
+    keep_alive_url: str | None = None
+    render_external_url: str | None = Field(default=None, alias="RENDER_EXTERNAL_URL")
+    frontend_url: str | None = None
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def normalize_database_url(cls, value: str) -> str:
+        if isinstance(value, str):
+            # Render and other cloud providers inject postgres:// or postgresql://
+            # SQLAlchemy 2 with psycopg v3 requires postgresql+psycopg://
+            if value.startswith("postgres://"):
+                return "postgresql+psycopg://" + value[len("postgres://"):]
+            if value.startswith("postgresql://") and not value.startswith("postgresql+"):
+                return "postgresql+psycopg://" + value[len("postgresql://"):]
+        return value
 
     @field_validator("llm_provider")
     @classmethod

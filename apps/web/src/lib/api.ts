@@ -1,11 +1,24 @@
 export const TOKEN_KEY = 'regulens_token';
 export const UNAUTHORIZED_EVENT = 'regulens:unauthorized';
 
-const configuredBase =
-  (typeof import.meta !== 'undefined' ? import.meta.env.VITE_API_BASE_URL : undefined)?.trim() ||
-  '/api/v1';
+function resolveApiBaseUrl(): string {
+  let base = (typeof import.meta !== 'undefined' ? import.meta.env.VITE_API_BASE_URL : undefined)?.trim();
+  if (!base) {
+    return '/api/v1';
+  }
+  base = base.replace(/\/+$/, '');
+  // If host provided without protocol (e.g. from Render property: host)
+  if (!base.startsWith('http://') && !base.startsWith('https://') && !base.startsWith('/')) {
+    base = `https://${base}`;
+  }
+  // Ensure /api/v1 suffix if not already pointing to an api path
+  if (!base.endsWith('/api/v1') && !base.endsWith('/api')) {
+    base = `${base}/api/v1`;
+  }
+  return base;
+}
 
-export const API_BASE_URL = configuredBase.replace(/\/+$/, '');
+export const API_BASE_URL = resolveApiBaseUrl();
 
 export class ApiError extends Error {
   constructor(

@@ -1,0 +1,48 @@
+name: 24/7 Render Keep-Alive
+
+on:
+  schedule:
+    # Triggered every 10 minutes (cron runs at minute */10)
+    # Render spins down after 15 minutes of inactivity; 10 minutes keeps it hot 24/7.
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: 'URL of the Render API service to ping (leave empty to use secret or default)'
+        required: false
+        default: ''
+
+jobs:
+  keep-alive:
+    name: Ping Render Web Service
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Ping Service Health Endpoint
+        run: |
+          TARGET_URL="${{ github.event.inputs.target_url || secrets.RENDER_API_URL }}"
+          if [ -z "$TARGET_URL" ]; then
+            # Default fallback URL pattern: update secret RENDER_API_URL in GitHub repo settings
+            TARGET_URL="https://regulens-api.onrender.com"
+          fi
+
+          # Ensure https:// prefix
+          if [[ "$TARGET_URL" != http* ]]; then
+            TARGET_URL="https://${TARGET_URL}"
+          fi
+
+          # Target the lightweight 24/7 healthz endpoint
+          PING_ENDPOINT="${TARGET_URL%/}/healthz"
+          echo "Sending keep-alive ping to: $PING_ENDPOINT at $(date -u)"
+
+          STATUS_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 45 "$PING_ENDPOINT" || echo "000")
+          echo "Response HTTP Status: $STATUS_CODE"
+
+          if [ "$STATUS_CODE" -ge 200 ] && [ "$STATUS_CODE" -lt 400 ]; then
+            echo "SUCCESS: ReguLens AI service is active and responsive."
+          elif [ "$STATUS_CODE" -eq 000 ]; then
+            echo "WARNING: Connection timed out or DNS pending. The instance may be cold-booting."
+          else
+            echo "NOTICE: Received status $STATUS_CODE. Service received the ping and reset its idle timer."
+          fi

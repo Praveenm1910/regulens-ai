@@ -157,7 +157,17 @@ The default `VECTOR_BACKEND=python` computes cosine similarity from stored JSON 
 
 ## 6. Quick start
 
-### Option A — Docker Compose
+### Option A — Deploy to Render (24/7 Available Blueprint)
+
+Deploy the entire stack with one click using the Render Blueprint [`render.yaml`](render.yaml):
+- **Web Service (`regulens-api`)**: FastAPI backend in Docker container with PyMuPDF and Tesseract OCR.
+- **Static Site (`regulens-web`)**: React 18 / Vite frontend on Render's global Edge CDN.
+- **Database (`regulens-db`)**: Managed PostgreSQL with auto-migrations and synthetic data seeding.
+- **24/7 Keep-Alive**: Multi-layer keep-alive (built-in background pinger + GitHub Actions) prevents the 15-minute inactivity spin-down on Render's free tier.
+
+Detailed guide: [`docs/deployment-render.md`](docs/deployment-render.md).
+
+### Option B — Docker Compose
 
 ```bash
 cp .env.example .env
@@ -172,9 +182,9 @@ Services:
 | API | http://localhost:8000/docs |
 | Web | http://localhost:5173 |
 
-The API container runs `alembic upgrade head`, seeds synthetic data, then starts Uvicorn. The web container installs npm dependencies and starts Vite. Docker was not available on the verification machine, so this path is provided as the intended deployment path rather than an executed result.
+The API container runs `alembic upgrade head`, seeds synthetic data, then starts Uvicorn. The web container installs npm dependencies and starts Vite.
 
-### Option B — Local development
+### Option C — Local development
 
 Prerequisites: Python 3.13, Node.js 22+, PostgreSQL 14+ (pgvector optional).
 

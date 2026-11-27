@@ -1,16 +1,20 @@
 from __future__ import annotations
 
 import logging
+import os
+from pathlib import Path
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
 from .api.router import api_router
-from .core.config import settings
+from .core.config import PROJECT_ROOT, settings
 from .core.exceptions import ReguLensError
+from .core.keep_alive import KeepAliveService
 from .core.logging import configure_logging
 from .database.session import get_db
 from .services import ConfigurationService
@@ -28,13 +32,23 @@ app = FastAPI(
     ),
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origin_list,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+cors_origins = settings.cors_origin_list
+if "*" in cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origin_regex=r"^https?://.*",
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+else:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 
 @app.exception_handler(ReguLensError)
@@ -80,6 +94,56 @@ async def unhandled_error_handler(request: Request, exc: Exception) -> JSONRespo
 app.include_router(api_router)
 
 
+@app.get("/healthz", tags=["health"])
+def healthz() -> dict:
+    """Lightweight 24/7 uptime check for load balancers and keep-alive pingers."""
+    return {"status": "ok", "service": "regulens-api"}
+
+
+@app.on_event("startup")
+async def startup_event() -> None:
+    targets: list[str] = []
+    if settings.keep_alive_url:
+        targets.append(settings.keep_alive_url)
+    if settings.render_external_url:
+        targets.append(settings.render_external_url)
+    if settings.frontend_url:
+        targets.append(settings.frontend_url)
+
+    is_render = bool(os.getenv("RENDER") or settings.render_external_url or settings.keep_alive_enabled)
+    if is_render and targets:
+        keep_alive = KeepAliveService(
+            target_urls=targets,
+            interval_seconds=settings.keep_alive_interval_seconds,
+        )
+        app.state.keep_alive = keep_alive
+        keep_alive.start()
+
+
+@app.on_event("shutdown")
+async def shutdown_event() -> None:
+    keep_alive = getattr(app.state, "keep_alive", None)
+    if keep_alive:
+        keep_alive.stop()
+
+
+# Check if built React frontend exists for unified single-service deployments
+static_dist_path = PROJECT_ROOT / "apps" / "web" / "dist"
+if static_dist_path.exists() and (static_dist_path / "index.html").exists():
+    assets_dir = static_dist_path / "assets"
+    if assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_spa(full_path: str):
+        if full_path.startswith("api/") or full_path.startswith("docs") or full_path.startswith("openapi.json"):
+            raise HTTPException(status_code=404, detail="Not found")
+        file_path = static_dist_path / full_path
+        if file_path.exists() and file_path.is_file():
+            return FileResponse(str(file_path))
+        return FileResponse(str(static_dist_path / "index.html"))
+
+
 @app.get("/")
 def root(db: Session = Depends(get_db)) -> dict:
     config = ConfigurationService(db)
@@ -88,5 +152,6 @@ def root(db: Session = Depends(get_db)) -> dict:
         "version": "1.0.0",
         "docs": "/docs",
         "api": "/api/v1",
+        "health": "/healthz",
         "disclaimer": "AI-generated interpretations require qualified compliance review.",
     }
