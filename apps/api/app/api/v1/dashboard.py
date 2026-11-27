@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from ...models import User
 from ...schemas.dashboard import (
@@ -70,7 +70,7 @@ def recent_activity(
 
 @router.get("/review-queue", response_model=list[ReviewQueueItem])
 def review_queue(
-    limit: int = 10,
+    limit: int | None = Query(default=None, ge=1, le=100),
     service: DashboardService = Depends(get_dashboard_service),
     user: User = Depends(get_current_user),
 ) -> list[ReviewQueueItem]:

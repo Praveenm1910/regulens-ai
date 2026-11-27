@@ -21,17 +21,20 @@ ALLOWED_MIME = {
 class StorageService:
     """Validates and stores untrusted uploads with hashed, safe filenames."""
 
+    def __init__(self, max_mb: float | None = None) -> None:
+        self.max_mb = float(max_mb) if max_mb is not None else float(settings.max_upload_size_mb)
+
     def validate(self, filename: str, content_type: str | None, size: int) -> str:
         suffix = Path(filename or "").suffix.lower()
         if suffix not in ALLOWED_EXTENSIONS:
             raise ValidationError("Only PDF, DOCX, TXT and MD files are supported")
         if content_type and content_type not in ALLOWED_MIME:
             raise ValidationError(f"Unsupported MIME type: {content_type}")
-        limit = settings.max_upload_size_mb * 1024 * 1024
+        limit = self.max_mb * 1024 * 1024
         if size <= 0:
             raise ValidationError("Uploaded file is empty")
         if size > limit:
-            raise ValidationError(f"File exceeds the {settings.max_upload_size_mb} MB limit")
+            raise ValidationError(f"File exceeds the {self.max_mb:g} MB limit")
         return suffix
 
     def save(self, content: bytes, filename: str, content_type: str | None) -> tuple[str, str]:

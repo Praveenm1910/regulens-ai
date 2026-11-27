@@ -8,12 +8,12 @@ from ..agents import ActionPlanAgent
 from ..agents.inputs import ActionPlanInput
 from ..core.exceptions import CitationUnverifiedError, ForbiddenError, NotFoundError
 from ..core.permissions import UserRole, can_review
-from ..integrations.llm.factory import get_llm_provider
 from ..models import ActionItem, Finding, User
 from ..models.enums import ActionStatus, Severity
 from ..repositories import ActionRepository, FindingRepository, UserRepository
 from ..schemas.action_plan import ActionPatch
 from .audit_service import AuditService
+from .configuration_service import ConfigurationService
 
 
 class ActionPlanService:
@@ -23,7 +23,8 @@ class ActionPlanService:
         self.findings = FindingRepository(db)
         self.users = UserRepository(db)
         self.audit = AuditService(db)
-        self.provider = get_llm_provider()
+        self.config = ConfigurationService(db)
+        self.provider = self.config.llm_provider()
 
     def list(
         self, filters: dict | None, page: int, page_size: int, sort_by: str | None, sort_order: str
@@ -63,8 +64,11 @@ class ActionPlanService:
                     "gap_description": finding.gap_description,
                     "severity": finding.severity.value if hasattr(finding.severity, "value") else finding.severity,
                     "responsible_role": finding.obligation.responsible_role,
-                    "clause_reference": f"{finding.obligation.clause.clause_number} — {finding.obligation.clause.document_title}"
-                    if finding.obligation.clause
+                    "clause_reference": (
+                        f"{finding.obligation.clause.clause_number} — "
+                        f"{finding.obligation.clause.document.document_title}"
+                    )
+                    if finding.obligation.clause and finding.obligation.clause.document
                     else "",
                 }
                 for finding in findings
@@ -76,12 +80,16 @@ class ActionPlanService:
         for action in result.value.actions:
             if action.finding_id in existing_by_finding:
                 continue
+            if self.config.value("actions.require_evidence", True) and not (action.required_evidence or "").strip():
+                continue
             severity = action.priority if action.priority in {s.value for s in Severity} else "MEDIUM"
             item = ActionItem(
                 finding_id=action.finding_id,
                 title=action.title,
                 task_description=action.description,
-                assigned_owner_id=self._owner_for_role(action.owner_role),
+                assigned_owner_id=self._owner_for_role(action.owner_role)
+                if self.config.value("actions.auto_assign_owners", True)
+                else None,
                 suggested_due_date=action.suggested_due_date,
                 priority=severity,
                 required_evidence=action.required_evidence,
@@ -122,7 +130,7 @@ class ActionPlanService:
         if patch.status == ActionStatus.APPROVED.value:
             if not can_review(role):
                 raise ForbiddenError("Only compliance officers may approve action items")
-            if item.finding.citation_status != "VERIFIED":
+            if self.config.value("findings.require_verified_citations", True) and item.finding.citation_status != "VERIFIED":
                 raise CitationUnverifiedError("Unverified citation: approval is blocked until the citation is corrected")
         previous: dict[str, str] = {}
         values = patch.model_dump(exclude_unset=True, exclude={"reason"})
@@ -133,7 +141,8 @@ class ActionPlanService:
             setattr(item, key, value)
         if patch.status == ActionStatus.APPROVED.value:
             item.approved_by_id = user.id
-            item.approved_due_date = item.approved_due_date or item.suggested_due_date or (date.today() + timedelta(days=30))
+            days = int(self.config.value("actions.default_due_days", 30))
+            item.approved_due_date = item.approved_due_date or item.suggested_due_date or (date.today() + timedelta(days=days))
             item.status = ActionStatus.APPROVED
         self.db.flush()
         self.audit.log(

@@ -27,22 +27,32 @@ class IngestionAgent(BaseAgent):
     output_model = IngestionResult
     MAX_METADATA_CHARS = 12000
 
-    def run(self, payload: IngestionInput) -> IngestionResult:
+    def run(
+        self,
+        payload: IngestionInput,
+        *,
+        ocr_enabled: bool = True,
+        ocr_dpi: int = 200,
+        max_context_chars: int = 12000,
+        fallback_chunk_size: int = 1200,
+        apply_cleaning: bool = True,
+    ) -> IngestionResult:
         suffix = payload.filename.lower().rsplit(".", 1)[-1]
         if suffix == "pdf":
             parsed = extract_pdf(payload.file_path)
             ocr_used = False
-            if parsed.is_scanned:
-                pages, text = ocr_pdf(payload.file_path)
+            if parsed.is_scanned and ocr_enabled:
+                pages, text = ocr_pdf(payload.file_path, dpi=ocr_dpi)
                 parsed.pages = pages
                 parsed.full_text = text
                 ocr_used = True
         elif suffix in {"docx", "txt", "md"}:
-            text = (
+            raw_text = (
                 extract_docx(payload.file_path)
                 if suffix == "docx"
-                else clean_text(Path(payload.file_path).read_text(encoding="utf-8", errors="replace"))
+                else Path(payload.file_path).read_text(encoding="utf-8", errors="replace")
             )
+            text = clean_text(raw_text) if apply_cleaning else raw_text
             parsed = type("Parsed", (), {"pages": [text], "full_text": text, "page_count": 1, "is_scanned": False})()
             ocr_used = False
         else:
@@ -53,9 +63,14 @@ class IngestionAgent(BaseAgent):
 
         from .clause_extraction_agent import ClauseExtractionAgent
 
-        clause_result = ClauseExtractionAgent(self.provider).run_text(parsed.full_text, parsed.pages)
+        clause_result = ClauseExtractionAgent(self.provider).run_text(
+            parsed.full_text,
+            parsed.pages,
+            max_chars=max_context_chars,
+            fallback_chunk_size=fallback_chunk_size,
+        )
         return IngestionResult(
-            text=parsed.full_text[:self.MAX_METADATA_CHARS * 4],
+            text=parsed.full_text[:max_context_chars * 4],
             pages=parsed.pages,
             page_count=parsed.page_count,
             is_scanned=parsed.is_scanned,

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 
 from ...core.permissions import UserRole
 from ...models import User
-from ...schemas.common import MessageResponse, Paginated, PaginationParams
+from ...schemas.common import Paginated, PaginationParams
 from ...schemas.regulation import (
     ClauseOut,
     ExtractionResult,

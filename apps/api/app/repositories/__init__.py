@@ -3,6 +3,7 @@
 from .action_repository import ActionRepository
 from .audit_repository import AuditRepository
 from .base import BaseRepository
+from .configuration_repository import ConfigurationHistoryRepository, ConfigurationRepository, NotificationRepository
 from .control_repository import ControlRepository
 from .finding_repository import FindingRepository
 from .obligation_repository import ObligationRepository
@@ -17,8 +18,11 @@ __all__ = [
     "AuditRepository",
     "BaseRepository",
     "ClauseRepository",
+    "ConfigurationHistoryRepository",
+    "ConfigurationRepository",
     "ControlRepository",
     "FindingRepository",
+    "NotificationRepository",
     "ObligationRepository",
     "PolicyRepository",
     "RegulationRepository",

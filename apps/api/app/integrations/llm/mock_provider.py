@@ -249,7 +249,7 @@ class MockLLMProvider(LLMProvider):
                 ).model_dump()
             )
         return MappingResult(
-            mappings=[m.model_dump() for m in mappings],
+            mappings=mappings,
             overall_confidence=0.8 if mappings else 0.3,
         ).model_dump()
 
@@ -290,7 +290,7 @@ class MockLLMProvider(LLMProvider):
                     rationale=mapping.get("rationale", ""),
                 ).model_dump()
             )
-        return GapResult(gaps=[g.model_dump() for g in gaps], overall_confidence=0.78).model_dump()
+        return GapResult(gaps=gaps, overall_confidence=0.78).model_dump()
 
     def _risks(self, data: dict) -> dict:
         rules = get_rules()
@@ -326,7 +326,7 @@ class MockLLMProvider(LLMProvider):
                     confidence_score=0.7 if matched else 0.55,
                 ).model_dump()
             )
-        return RiskResult(risks=[r.model_dump() for r in risks], overall_confidence=0.75).model_dump()
+        return RiskResult(risks=risks, overall_confidence=0.75).model_dump()
 
     def _action_plan(self, data: dict) -> dict:
         actions = []
@@ -348,7 +348,7 @@ class MockLLMProvider(LLMProvider):
                     confidence_score=0.7,
                 ).model_dump(mode="json")
             )
-        return ActionPlanResult(actions=[a.model_dump() for a in actions], overall_confidence=0.7).model_dump()
+        return ActionPlanResult(actions=actions, overall_confidence=0.7).model_dump()
 
     def _qa(self, data: dict) -> dict:
         question = data.get("question", "")

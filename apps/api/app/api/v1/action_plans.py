@@ -6,11 +6,10 @@ from ...core.permissions import UserRole
 from ...models import User
 from ...schemas.action_plan import ActionOut, ActionPatch, GenerateActionsRequest
 from ...schemas.common import MessageResponse, Paginated, PaginationParams
-from ...services import ActionPlanService, FindingService
+from ...services import ActionPlanService
 from ..deps import (
     get_action_service,
     get_current_user,
-    get_finding_service,
     pagination,
     require_roles,
 )

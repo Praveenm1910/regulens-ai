@@ -30,7 +30,9 @@ def _page_for_offset(offset: int, page_starts: list[tuple[int, int]]) -> int | N
     return page
 
 
-def split_clauses(text: str, page_starts: list[tuple[int, int]] | None = None) -> list[ClauseSpan]:
+def split_clauses(
+    text: str, page_starts: list[tuple[int, int]] | None = None, fallback_chunk_size: int = 1200
+) -> list[ClauseSpan]:
     """Split text on explicit numbering, falling back to paragraph groups.
 
     Offsets refer to the exact source string so citations can be verified.
@@ -63,7 +65,7 @@ def split_clauses(text: str, page_starts: list[tuple[int, int]] | None = None) -
         raw.append((current_number, current_body, current_start, cursor))
 
     # Paragraph fallback when no numbering was detected.
-    if len(raw) == 1 and len(raw[0][1]) > 1200:
+    if len(raw) == 1 and len(raw[0][1]) > fallback_chunk_size:
         paragraphs = re.split(r"\n\s*\n", raw[0][1])
         start = raw[0][2]
         raw = []

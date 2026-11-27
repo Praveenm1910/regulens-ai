@@ -20,8 +20,10 @@ def get_confidence_config() -> dict:
 
 def confidence_band(score: float) -> str:
     config = get_confidence_config()
-    if score >= settings.high_confidence_threshold:
+    high = float(config.get("high_threshold", settings.high_confidence_threshold))
+    medium = float(config.get("medium_threshold", settings.medium_confidence_threshold))
+    if score >= high:
         return "HIGH"
-    if score >= settings.medium_confidence_threshold:
+    if score >= medium:
         return "MEDIUM"
     return "LOW"

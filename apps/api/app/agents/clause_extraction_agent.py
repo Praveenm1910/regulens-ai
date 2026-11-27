@@ -16,7 +16,13 @@ class ClauseExtractionAgent(BaseAgent):
         return self.run_text(payload.text, None, payload.page_starts)
 
     def run_text(
-        self, text: str, pages: list[str] | None = None, page_starts: list[tuple[int, int]] | None = None
+        self,
+        text: str,
+        pages: list[str] | None = None,
+        page_starts: list[tuple[int, int]] | None = None,
+        *,
+        max_chars: int = 12000,
+        fallback_chunk_size: int = 1200,
     ) -> AgentResult[ClauseExtractionResult]:
         if page_starts is None and pages:
             page_starts = []
@@ -24,12 +30,12 @@ class ClauseExtractionAgent(BaseAgent):
             for number, page in enumerate(pages, start=1):
                 page_starts.append((cursor, number))
                 cursor += len(page) + 2
-        spans = split_clauses(text, page_starts)
+        spans = split_clauses(text, page_starts, fallback_chunk_size=fallback_chunk_size)
         clauses = [
             {
                 "clause_number": span.clause_number,
                 "page_number": span.page_number,
-                "clause_text": span.clause_text[:12000],
+                "clause_text": span.clause_text[:max_chars],
                 "source_start_offset": span.start_offset,
                 "source_end_offset": span.end_offset,
             }
@@ -37,7 +43,7 @@ class ClauseExtractionAgent(BaseAgent):
         ]
         # The provider validates but cannot add or reword clauses: source text
         # always comes from the deterministic splitter.
-        result = self.call(ClauseExtractionInput(text=text[:12000], page_starts=page_starts or []))
+        result = self.call(ClauseExtractionInput(text=text[:max_chars], page_starts=page_starts or []))
         validated = ClauseExtractionResult(
             clauses=[clause for clause in clauses if clause["clause_text"].strip()],
             confidence=result.value.confidence,

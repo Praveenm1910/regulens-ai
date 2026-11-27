@@ -6,7 +6,7 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 from ..core.exceptions import ProcessingError
-from ..models import WorkflowRun
+from ..models import WorkflowRun, WorkflowStepRun
 from ..models.enums import WorkflowStatus
 from ..repositories import WorkflowRepository, WorkflowStepRepository
 from .workflow_context import WorkflowContext
@@ -81,7 +81,9 @@ class WorkflowRunner:
             run.output_data = context.snapshot()
             run.current_step = None
             run.finished_at = datetime.utcnow()
-            self.db.flush()
+            # Persist the terminal status even when no step handler commits later;
+            # otherwise the run is left as RUNNING with all steps COMPLETED.
+            self.db.commit()
         context.set("workflow", {"run_id": run.id, "status": run.status.value, "errors": context.errors})
         return context
 

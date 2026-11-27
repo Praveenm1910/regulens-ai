@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 from ai_contracts import MappingContract, MappingResult
-
 from sqlalchemy.orm import Session
 
 from ..integrations.llm.base_provider import LLMProvider
 from ..retrieval import EmbeddingService, PolicyRetriever
-from .base_agent import AgentResult, BaseAgent, SAFETY_PREFIX
+from .base_agent import SAFETY_PREFIX, AgentResult, BaseAgent
 from .inputs import MappingInput
 
 SYSTEM_PROMPT = (
@@ -27,11 +26,13 @@ class PolicyMappingAgent(BaseAgent):
         super().__init__(provider)
         self.retriever = PolicyRetriever(db, EmbeddingService(db))
 
-    def run(self, payload: MappingInput) -> AgentResult[MappingResult]:
+    def run(
+        self, payload: MappingInput, *, min_confidence: float = 0.0, top_k: int = 5
+    ) -> AgentResult[MappingResult]:
         accepted: list[MappingContract] = []
         confidences: list[float] = []
         for obligation in payload.obligations:
-            policies, controls = self.retriever.retrieve(obligation.get("obligation_text", ""), top_k=5)
+            policies, controls = self.retriever.retrieve(obligation.get("obligation_text", ""), top_k=top_k)
             local_payload = MappingInput(
                 obligations=[obligation], policies=policies, controls=controls
             )
@@ -47,6 +48,8 @@ class PolicyMappingAgent(BaseAgent):
                     mapping.policy_id = None
                 if mapping.control_id is not None and mapping.control_id not in control_ids:
                     mapping.control_id = None
+                if float(getattr(mapping, "confidence_score", 0.0) or 0.0) < min_confidence:
+                    continue
                 accepted.append(mapping)
         confidence = sum(confidences) / len(confidences) if confidences else 0.3
         validated = MappingResult(mappings=accepted, overall_confidence=round(confidence, 2))

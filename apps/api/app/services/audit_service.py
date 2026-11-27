@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -24,6 +25,10 @@ class AuditService:
         new: dict[str, Any] | None = None,
         reason: str | None = None,
     ) -> AuditLog:
+        from .configuration_service import ConfigurationService
+
+        if ConfigurationService(self.db).value("audit.redact_payloads", False):
+            previous, new = None, None
         entry = AuditLog(
             user_id=user_id,
             entity_type=entity_type,
@@ -36,6 +41,12 @@ class AuditService:
         return self.repository.create(entry)
 
     def list(self, filters: dict | None, page: int, page_size: int, sort_by: str | None, sort_order: str) -> tuple[list[dict], int]:
+        from .configuration_service import ConfigurationService
+
+        filters = dict(filters or {})
+        if filters.get("date_from") is None:
+            days = int(ConfigurationService(self.db).value("audit.retention_days", 365))
+            filters["date_from"] = datetime.utcnow() - timedelta(days=days)
         return self.repository.list_enriched(
             filters, page=page, page_size=page_size, sort_by=sort_by, sort_order=sort_order
         )

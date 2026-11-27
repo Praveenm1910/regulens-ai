@@ -8,14 +8,19 @@ from ..core.security import create_access_token, hash_password, verify_password
 from ..models import User
 from ..repositories import UserRepository
 from ..schemas.auth import RegisterRequest
+from .configuration_service import ConfigurationService
 
 
 class AuthService:
     def __init__(self, db: Session) -> None:
         self.db = db
         self.users = UserRepository(db)
+        self.config = ConfigurationService(db)
 
     def register(self, payload: RegisterRequest) -> User:
+        if "role" not in payload.model_fields_set:
+            default_role = str(self.config.value("users.default_role", "VIEWER"))
+            payload.role = UserRole(default_role)
         if self.users.find_by_email(payload.email.lower()) is not None:
             raise ConflictError("An account with this email already exists")
         user = User(
@@ -24,6 +29,8 @@ class AuthService:
             password_hash=hash_password(payload.password),
             role=payload.role,
             department=payload.department,
+            timezone=str(self.config.value("general.default_timezone", "UTC")),
+            preferred_language=str(self.config.value("general.default_language", "en")),
             is_active=True,
         )
         created = self.users.create(user)

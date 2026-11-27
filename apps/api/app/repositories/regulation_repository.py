@@ -58,7 +58,7 @@ class RegulationRepository(BaseRepository[RegulationDocument]):
         query = query.order_by(sort_column.asc() if sort_order == "asc" else sort_column.desc())
         rows = self.db.execute(query.offset((page - 1) * page_size).limit(page_size)).all()
         return [
-            {**row.RegulationDocument.__dict__, "clause_count": row.clause_count}
+            {**self._row_dict(row.RegulationDocument), "clause_count": row.clause_count}
             for row in rows
         ], int(total)
 

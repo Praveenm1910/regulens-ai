@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from ai_contracts import GapContract, GapResult
 
-from .base_agent import AgentResult, BaseAgent, SAFETY_PREFIX
+from .base_agent import SAFETY_PREFIX, AgentResult, BaseAgent
 from .inputs import GapAnalysisInput
 
 SYSTEM_PROMPT = (
@@ -18,11 +18,15 @@ class GapAnalysisAgent(BaseAgent):
     output_model = GapResult
     system_prompt = SYSTEM_PROMPT
 
-    def run(self, payload: GapAnalysisInput) -> AgentResult[GapResult]:
+    def run(self, payload: GapAnalysisInput, *, min_confidence: float = 0.0) -> AgentResult[GapResult]:
         result = self.call(payload)
         allowed = {obligation["id"] for obligation in payload.obligations}
         gaps: list[GapContract] = [
-            gap for gap in result.value.gaps if gap.obligation_id in allowed and gap.gap_description.strip()
+            gap
+            for gap in result.value.gaps
+            if gap.obligation_id in allowed
+            and gap.gap_description.strip()
+            and float(getattr(gap, "confidence_score", 0.0) or 0.0) >= min_confidence
         ]
         validated = GapResult(gaps=gaps, overall_confidence=result.value.overall_confidence)
         return AgentResult(

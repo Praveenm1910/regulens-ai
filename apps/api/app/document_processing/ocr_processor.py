@@ -26,10 +26,11 @@ def ocr_pdf(path: str | Path, dpi: int = 200) -> tuple[list[str], str]:
     if not is_ocr_available():
         raise ProcessingError("Tesseract OCR is not available; install the tesseract binary to process scanned PDFs")
     try:
+        from io import BytesIO
+
         import fitz
         import pytesseract
         from PIL import Image
-        from io import BytesIO
     except ImportError as exc:
         raise ProcessingError("OCR dependencies are missing") from exc
 
@@ -49,8 +50,8 @@ def ocr_image(path: str | Path) -> str:
     if not is_ocr_available():
         raise ProcessingError("Tesseract OCR is not available")
     try:
-        from PIL import Image
         import pytesseract
+        from PIL import Image
 
         with Image.open(path) as image:
             return clean_text(pytesseract.image_to_string(image))

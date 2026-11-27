@@ -7,14 +7,13 @@ from sqlalchemy.orm import Session
 
 from ..models import (
     ActionItem,
-    AuditLog,
     Finding,
     Obligation,
     RegulationDocument,
     RegulatoryClause,
-    User,
 )
 from ..repositories import ActionRepository, AuditRepository
+from .configuration_service import ConfigurationService
 
 
 class DashboardService:
@@ -24,6 +23,7 @@ class DashboardService:
         self.db = db
         self.actions = ActionRepository(db)
         self.audit = AuditRepository(db)
+        self.config = ConfigurationService(db)
 
     def summary(self) -> dict:
         def count(model, condition=None) -> int:
@@ -121,7 +121,7 @@ class DashboardService:
         return items[:20]
 
     def recent_activity(self, limit: int = 10) -> list[dict]:
-        rows, _ = self.audit.list({}, page=1, page_size=limit, sort_by="timestamp", sort_order="desc")
+        rows, _ = self.audit.list_enriched({}, page=1, page_size=limit, sort_by="timestamp", sort_order="desc")
         return [
             {
                 "id": row["id"],
@@ -135,7 +135,11 @@ class DashboardService:
             for row in rows
         ]
 
-    def review_queue(self, limit: int = 10) -> list[dict]:
+    def review_queue(self, limit: int | None = None) -> list[dict]:
+        limit = limit if limit is not None else int(self.config.value("review.max_items", 10))
+        statuses = ["PENDING", "NEEDS_REANALYSIS"]
+        if self.config.value("review.include_unverified", True):
+            statuses.append("CITATION_UNVERIFIED")
         rows = self.db.execute(
             select(
                 Finding.id,
@@ -149,7 +153,7 @@ class DashboardService:
             .join(Obligation, Finding.obligation_id == Obligation.id)
             .join(RegulatoryClause, Obligation.clause_id == RegulatoryClause.id)
             .join(RegulationDocument, RegulatoryClause.document_id == RegulationDocument.id)
-            .where(Finding.review_status.in_(["PENDING", "CITATION_UNVERIFIED", "NEEDS_REANALYSIS"]))
+            .where(Finding.review_status.in_(statuses))
             .order_by(Finding.created_at.desc())
             .limit(limit)
         ).all()

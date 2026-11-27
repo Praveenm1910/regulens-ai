@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from ai_contracts import QAAnswerContract
 
-from .base_agent import AgentResult, BaseAgent, SAFETY_PREFIX
+from .base_agent import SAFETY_PREFIX, AgentResult, BaseAgent
 from .inputs import QAInput
 
 SYSTEM_PROMPT = (

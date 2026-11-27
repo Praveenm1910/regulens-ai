@@ -18,6 +18,15 @@ class BaseRepository(Generic[ModelT]):
     def __init__(self, db: Session) -> None:
         self.db = db
 
+    @staticmethod
+    def _row_dict(entity: Any) -> dict[str, Any]:
+        """Return a JSON-safe projection of an ORM row.
+
+        SQLAlchemy stores instrumentation on ``_sa_instance_state``; it must not
+        be exposed to API schemas, especially ``list[dict]`` fields.
+        """
+        return {key: value for key, value in entity.__dict__.items() if key != "_sa_instance_state"}
+
     def get(self, entity_id: int) -> ModelT | None:
         return self.db.get(self.model, entity_id)
 
@@ -73,7 +82,7 @@ class BaseRepository(Generic[ModelT]):
         return query
 
     def _apply_sort(self, query: Select, sort_by: str | None, sort_order: str) -> Select:
-        if not sort_by or sort_by not in self.model.__table__.columns:
+        if not sort_by or sort_by not in self.model.__table__.columns.keys():
             sort_by = "id"
         column = getattr(self.model, sort_by)
         return query.order_by(column.asc() if sort_order == "asc" else column.desc())

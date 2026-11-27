@@ -3,7 +3,6 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from ..core.exceptions import NotFoundError
-from ..models import User
 from ..repositories import ObligationRepository
 from .citation_service import CitationService
 

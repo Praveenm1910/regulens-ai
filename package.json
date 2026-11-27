@@ -7,10 +7,6 @@
     "dev": "npm run dev --prefix apps/web",
     "build": "npm run build --prefix apps/web",
     "test": "npm run test --prefix apps/web",
-    "lint": "npm run lint --prefix apps/web",
-    "format": "prettier --write \"apps/web/src/**/*.{ts,tsx}\""
-  },
-  "devDependencies": {
-    "prettier": "^3.4.2"
+    "lint": "npm run lint --prefix apps/web"
   }
 }

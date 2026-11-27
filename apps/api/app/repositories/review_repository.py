@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from ..models import Review, User
 from .base import BaseRepository
@@ -18,6 +17,6 @@ class ReviewRepository(BaseRepository[Review]):
             .order_by(Review.id)
         ).all()
         return [
-            {**row.Review.__dict__, "reviewer_name": row.reviewer_name}
+            {**self._row_dict(row.Review), "reviewer_name": row.reviewer_name}
             for row in rows
         ]

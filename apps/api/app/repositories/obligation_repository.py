@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import Any
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 
 from ..models import Obligation, RegulationDocument, RegulatoryClause
 from .base import BaseRepository
@@ -57,7 +56,7 @@ class ObligationRepository(BaseRepository[Obligation]):
         rows = self.db.execute(query.offset((page - 1) * page_size).limit(page_size)).all()
         return [
             {
-                **row.Obligation.__dict__,
+                **self._row_dict(row.Obligation),
                 "clause_number": row.clause_number,
                 "document_id": row.document_id,
                 "document_title": row.document_title,
@@ -77,7 +76,7 @@ class ObligationRepository(BaseRepository[Obligation]):
         if row is None:
             return None
         return {
-            **row.Obligation.__dict__,
+            **self._row_dict(row.Obligation),
             "clause_number": row.clause_number,
             "document_id": row.document_id,
             "document_title": row.document_title,

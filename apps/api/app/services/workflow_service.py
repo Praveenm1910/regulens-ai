@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from ..agents import GapAnalysisAgent, PolicyMappingAgent, RiskAssessmentAgent
 from ..agents.inputs import GapAnalysisInput, MappingInput, RiskAssessmentInput
-from ..core.exceptions import NotFoundError, ProcessingError
+from ..core.exceptions import ProcessingError
 from ..models import Finding, Obligation, User
 from ..models.enums import ProcessingStatus
 from ..orchestration import (
@@ -18,6 +18,7 @@ from ..orchestration import (
 from ..repositories import ObligationRepository
 from ..retrieval import EmbeddingService, PolicyRetriever
 from .action_plan_service import ActionPlanService
+from .configuration_service import ConfigurationService
 from .finding_service import FindingService
 from .regulation_service import RegulationService
 
@@ -34,6 +35,8 @@ class WorkflowService:
         self.obligations = ObligationRepository(db)
         self.findings = FindingService(db)
         self.actions = ActionPlanService(db)
+        self.config = ConfigurationService(db)
+        self.provider = self.config.llm_provider()
 
     def run_analysis(
         self,
@@ -43,6 +46,8 @@ class WorkflowService:
         obligation_ids: list[int] | None = None,
         create_actions: bool = True,
     ) -> dict:
+        if not self.config.value("ai.agents_enabled", True):
+            raise ProcessingError("AI agents are disabled by configuration")
         document = self.regulations.get(document_id)
         if document.processing_status == ProcessingStatus.FAILED:
             raise ProcessingError("Cannot analyse a failed document")
@@ -92,7 +97,10 @@ class WorkflowService:
             retriever = PolicyRetriever(self.db, EmbeddingService(self.db))
             policies, controls = [], []
             for obligation in selected_obligations(ctx):
-                p, c = retriever.retrieve(obligation.obligation_text, top_k=5)
+                p, c = retriever.retrieve(
+                    obligation.obligation_text,
+                    top_k=int(self.config.value("integrations.retrieval_top_k", 5)),
+                )
                 policies.extend(p)
                 controls.extend(c)
             ctx.set("policy_retrieval", {"policies": policies, "controls": controls})
@@ -112,7 +120,11 @@ class WorkflowService:
                 policies=ctx.get("policy_retrieval", {}).get("policies", []),
                 controls=ctx.get("policy_retrieval", {}).get("controls", []),
             )
-            result = PolicyMappingAgent(self.db).run(payload)
+            result = PolicyMappingAgent(self.db, self.provider).run(
+                payload,
+                min_confidence=float(self.config.value("policies.minimum_mapping_confidence", 0.35)),
+                top_k=int(self.config.value("integrations.retrieval_top_k", 5)),
+            )
             ctx.set(
                 "control_mapping",
                 {
@@ -124,14 +136,15 @@ class WorkflowService:
 
         def step_gap_analysis(ctx: WorkflowContext) -> WorkflowContext:
             obligations = selected_obligations(ctx)
-            result = GapAnalysisAgent().run(
+            result = GapAnalysisAgent(self.provider).run(
                 GapAnalysisInput(
                     obligations=[
                         {"id": obligation.id, "obligation_text": obligation.obligation_text}
                         for obligation in obligations
                     ],
                     mappings=ctx.get("control_mapping", {}).get("mappings", []),
-                )
+                ),
+                min_confidence=float(self.config.value("risk.medium_threshold", 0.65)),
             )
             created = self.findings.persist_analysis(
                 obligations=obligations,
@@ -152,7 +165,7 @@ class WorkflowService:
         def step_risk(ctx: WorkflowContext) -> WorkflowContext:
             obligations = selected_obligations(ctx)
             gaps = ctx.get("gap_analysis", {}).get("gaps", [])
-            result = RiskAssessmentAgent().run(
+            result = RiskAssessmentAgent(self.provider).run(
                 RiskAssessmentInput(
                     obligations=[
                         {
@@ -165,7 +178,9 @@ class WorkflowService:
                         for obligation in obligations
                     ],
                     gaps=gaps,
-                )
+                ),
+                min_confidence=float(self.config.value("risk.medium_threshold", 0.65)),
+                high_confidence_threshold=float(self.config.value("risk.high_threshold", 0.85)),
             )
             by_obligation = {risk.obligation_id: risk for risk in result.value.risks}
             finding_ids = ctx.get("gap_analysis", {}).get("finding_ids", [])
@@ -234,6 +249,14 @@ class WorkflowService:
             "human_review": step_human_review,
         }
         definition = build_regulatory_workflow(handlers)
+        retries = int(self.config.value("ai.agent_retries", 1))
+        agent_steps = {
+            "document_ingestion", "clause_extraction", "obligation_extraction", "policy_retrieval",
+            "control_mapping", "gap_analysis", "risk_assessment", "action_plan_generation", "citation_verification",
+        }
+        for step in definition.steps:
+            if step.name in agent_steps:
+                step.retries = retries
         completed = self.runner.run(definition, context)
         return {
             "document_id": document_id,

@@ -2,13 +2,14 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from ..core.exceptions import NotFoundError
+from ..core.exceptions import NotFoundError, ValidationError
 from ..models import Finding, Obligation, User
 from ..models.enums import CitationStatus, MappingStatus, ReviewStatus, Severity
 from ..repositories import ActionRepository, FindingRepository, ReviewRepository
 from ..schemas.finding import FindingPatch
 from .audit_service import AuditService
 from .citation_service import CitationService
+from .configuration_service import ConfigurationService
 
 
 class FindingService:
@@ -18,6 +19,7 @@ class FindingService:
         self.reviews = ReviewRepository(db)
         self.audit = AuditService(db)
         self.citations = CitationService(db)
+        self.config = ConfigurationService(db)
 
     def list(
         self,
@@ -47,7 +49,14 @@ class FindingService:
         finding = self.get(finding_id)
         data["citations"] = [self.citations.for_obligation(finding.obligation)]
         data["reviews"] = self.reviews.for_finding(finding_id)
-        data["actions"] = ActionRepository(self.db).list_for_finding(finding_id)
+        actions, _ = ActionRepository(self.db).list_enriched(
+            {"finding_id": finding_id},
+            page=1,
+            page_size=100,
+            sort_by="id",
+            sort_order="asc",
+        )
+        data["actions"] = actions
         return data
 
     def persist_analysis(
@@ -70,10 +79,15 @@ class FindingService:
             .all()
         }
         created: list[Finding] = []
+        max_per_obligation = int(self.config.value("findings.max_open_per_obligation", 1))
+        per_obligation_count: dict[int, int] = {}
         for gap in gaps:
             obligation_id = int(gap["obligation_id"])
             if obligation_id in existing_ids or obligation_id not in obligation_map:
                 continue
+            if per_obligation_count.get(obligation_id, 0) >= max_per_obligation:
+                continue
+            per_obligation_count[obligation_id] = per_obligation_count.get(obligation_id, 0) + 1
             obligation = obligation_map[obligation_id]
             mapping = mapping_map.get(obligation_id, {})
             risk = risk_map.get(obligation_id, {})
@@ -82,7 +96,11 @@ class FindingService:
                 float(obligation.confidence_score or 0.5),
                 float(mapping.get("confidence_score") or 0.7),
                 float(risk.get("confidence_score") or 0.7),
-                0.95,
+                float(self.config.value("risk.confidence_cap", 0.95)),
+            )
+            human_review_below = float(self.config.value("findings.human_review_below", 0.65))
+            review_status = (
+                ReviewStatus.NEEDS_REANALYSIS.value if confidence < human_review_below else ReviewStatus.PENDING.value
             )
             finding = Finding(
                 obligation_id=obligation_id,
@@ -94,7 +112,7 @@ class FindingService:
                 severity=risk.get("severity", Severity.MEDIUM.value),
                 confidence_score=round(confidence, 2),
                 rationale=(gap.get("rationale", "") + " " + risk.get("rationale", "")).strip(),
-                review_status=ReviewStatus.PENDING.value if verified else ReviewStatus.CITATION_UNVERIFIED.value,
+                review_status=review_status if verified else ReviewStatus.CITATION_UNVERIFIED.value,
                 citation_status=CitationStatus.VERIFIED.value if verified else CitationStatus.CITATION_UNVERIFIED.value,
             )
             self.repository.create(finding)
@@ -120,6 +138,8 @@ class FindingService:
         return created
 
     def patch(self, finding_id: int, patch: FindingPatch, user: User) -> Finding:
+        if patch.review_status == ReviewStatus.APPROVED.value and self.config.value("rules.auto_approval_forbidden", True):
+            raise ValidationError("Findings must be approved through the reviewer workflow")
         finding = self.get(finding_id)
         previous: dict[str, str] = {}
         values = patch.model_dump(exclude_unset=True, exclude={"reason"})

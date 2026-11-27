@@ -2,15 +2,18 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
 
 from .api.router import api_router
 from .core.config import settings
 from .core.exceptions import ReguLensError
 from .core.logging import configure_logging
+from .database.session import get_db
+from .services import ConfigurationService
 
 configure_logging()
 logger = logging.getLogger(__name__)
@@ -43,6 +46,16 @@ async def regulens_error_handler(request: Request, exc: ReguLensError) -> JSONRe
     )
 
 
+def _json_safe(value):
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    if isinstance(value, dict):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [_json_safe(item) for item in value]
+    return str(value)
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     return JSONResponse(
@@ -50,7 +63,7 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
         content={
             "detail": "Request validation failed",
             "code": "VALIDATION_ERROR",
-            "details": exc.errors(),
+            "details": [_json_safe(error) for error in exc.errors()],
         },
     )
 
@@ -68,9 +81,10 @@ app.include_router(api_router)
 
 
 @app.get("/")
-def root() -> dict:
+def root(db: Session = Depends(get_db)) -> dict:
+    config = ConfigurationService(db)
     return {
-        "name": "ReguLens AI",
+        "name": config.value("general.application_name", "ReguLens AI"),
         "version": "1.0.0",
         "docs": "/docs",
         "api": "/api/v1",

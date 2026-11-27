@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, status
 
-from ...core.permissions import UserRole, can_view_findings
 from ...core.exceptions import ForbiddenError
+from ...core.permissions import UserRole, can_view_findings
 from ...models import User
 from ...schemas.common import MessageResponse, Paginated, PaginationParams
 from ...schemas.finding import AnalyzeRequest, FindingDetail, FindingOut, FindingPatch
@@ -35,6 +35,7 @@ def list_findings(
     severity: str | None = None,
     review_status: str | None = None,
     mapping_status: str | None = None,
+    citation_status: str | None = None,
     regulator: str | None = None,
     search: str | None = None,
     service: FindingService = Depends(get_finding_service),
@@ -43,11 +44,14 @@ def list_findings(
     role = user.role if isinstance(user.role, UserRole) else UserRole(str(user.role))
     if not can_view_findings(role):
         raise ForbiddenError("Viewers cannot access detailed compliance findings")
+    # Accept the shorter label used by the console filters as well as the stored enum value.
+    citation_status = "CITATION_UNVERIFIED" if citation_status == "UNVERIFIED" else citation_status
     items, total = service.list(
         {
             "severity": severity,
             "review_status": review_status,
             "mapping_status": mapping_status,
+            "citation_status": citation_status,
             "regulator": regulator,
         },
         page.page,

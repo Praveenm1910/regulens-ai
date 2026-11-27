@@ -13,13 +13,13 @@ from ..agents.inputs import ClausePayload, IngestionInput, ObligationExtractionI
 from ..core.config import settings
 from ..core.exceptions import ConflictError, ForbiddenError, NotFoundError, ProcessingError
 from ..document_processing import document_metadata
-from ..integrations.llm.factory import get_llm_provider
-from ..models import Obligation, RegulatoryClause, RegulationDocument, User
+from ..models import Obligation, RegulationDocument, RegulatoryClause, User
 from ..models.enums import ProcessingStatus
 from ..repositories import RegulationRepository
 from ..schemas.regulation import UploadMetadata, UrlIngestRequest
 from .audit_service import AuditService
 from .citation_service import CitationService
+from .configuration_service import ConfigurationService
 from .storage_service import StorageService
 
 logger = logging.getLogger(__name__)
@@ -30,9 +30,10 @@ class RegulationService:
         self.db = db
         self.repository = RegulationRepository(db)
         self.audit = AuditService(db)
-        self.storage = StorageService()
+        self.config = ConfigurationService(db)
+        self.storage = StorageService(max_mb=self.config.value("sources.max_upload_mb"))
         self.citations = CitationService(db)
-        self.provider = get_llm_provider()
+        self.provider = self.config.llm_provider()
 
     def list(
         self,
@@ -100,9 +101,12 @@ class RegulationService:
         return self.process_document(document.id, user)
 
     def create_from_url(self, payload: UrlIngestRequest, user: User) -> RegulationDocument:
+        if not self.config.value("sources.monitoring_enabled", False):
+            raise ForbiddenError("Regulatory source monitoring is disabled by configuration")
         url = str(payload.url)
         parsed = urlparse(url)
-        if parsed.scheme != "https" and not (settings.app_env == "development" and parsed.scheme == "http"):
+        http_allowed = self.config.value("sources.allow_http_urls", False) and settings.app_env == "development"
+        if parsed.scheme != "https" and not http_allowed:
             raise ForbiddenError("Only HTTPS document URLs are allowed")
         try:
             address = ipaddress.ip_address(parsed.hostname or "")
@@ -163,10 +167,15 @@ class RegulationService:
                     circular_number=document.circular_number,
                     document_type=document.document_type,
                     source_url=document.source_url,
-                )
+                ),
+                ocr_enabled=bool(self.config.value("documents.ocr_enabled", True)),
+                ocr_dpi=int(self.config.value("documents.ocr_dpi", 200)),
+                max_context_chars=int(self.config.value("ai.max_context_chars", 12000)),
+                fallback_chunk_size=int(self.config.value("documents.chunk_size", 1200)),
+                apply_cleaning=bool(self.config.value("documents.clean_text", True)),
             )
             metadata = document_metadata.extract_metadata(
-                ingestion.text[:12000],
+                ingestion.text[: int(self.config.value("ai.max_context_chars", 12000))],
                 self.provider,
                 regulator=document.regulator,
                 document_type=document.document_type,
@@ -194,8 +203,9 @@ class RegulationService:
                         source_end_offset=clause.source_end_offset,
                     )
                 )
+            threshold = float(self.config.value("sources.ingestion_confidence_threshold", 0.65))
             document.processing_status = (
-                ProcessingStatus.NEEDS_REVIEW if ingestion.confidence < 0.65 else ProcessingStatus.COMPLETED
+                ProcessingStatus.NEEDS_REVIEW if ingestion.confidence < threshold else ProcessingStatus.COMPLETED
             )
             self.audit.log(
                 user_id=user.id,

@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import Any
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 
 from ..models import ActionItem, Control, Finding, Obligation, Policy, RegulationDocument, RegulatoryClause
 from .base import BaseRepository
@@ -54,6 +53,8 @@ class FindingRepository(BaseRepository[Finding]):
             query = query.where(Finding.review_status == filters["review_status"])
         if filters.get("mapping_status"):
             query = query.where(Finding.mapping_status == filters["mapping_status"])
+        if filters.get("citation_status"):
+            query = query.where(Finding.citation_status == filters["citation_status"])
         if filters.get("regulator"):
             query = query.where(RegulationDocument.regulator == filters["regulator"])
         if filters.get("min_confidence") is not None:
@@ -108,7 +109,7 @@ class FindingRepository(BaseRepository[Finding]):
     @staticmethod
     def _enrich_row(row) -> dict:
         return {
-            **row.Finding.__dict__,
+            **BaseRepository._row_dict(row.Finding),
             "obligation_text": row.obligation_text,
             "clause_number": row.clause_number,
             "regulator": row.regulator,

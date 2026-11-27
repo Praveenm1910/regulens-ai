@@ -2,6 +2,7 @@
 
 from .action_item import ActionItem
 from .audit_log import AuditLog
+from .configuration import ConfigurationEntry, ConfigurationHistory, Notification
 from .control import Control
 from .finding import Finding
 from .obligation import Obligation
@@ -14,9 +15,12 @@ from .workflow import Embedding, WorkflowRun, WorkflowStepRun
 __all__ = [
     "ActionItem",
     "AuditLog",
+    "ConfigurationEntry",
+    "ConfigurationHistory",
     "Control",
     "Embedding",
     "Finding",
+    "Notification",
     "Obligation",
     "Policy",
     "RegulationDocument",

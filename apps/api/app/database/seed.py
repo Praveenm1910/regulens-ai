@@ -9,11 +9,10 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..agents.inputs import IngestionInput
-from ..core.config import PROJECT_ROOT, settings
-from ..core.permissions import UserRole
+from ..core.config import PROJECT_ROOT
 from ..document_processing import extract_pdf
 from ..models import ActionItem, Finding, RegulationDocument, User
+from ..models.enums import ProcessingStatus
 from ..repositories import UserRepository
 from ..schemas.control import ControlImportRow
 from ..services import (
@@ -111,7 +110,15 @@ def seed_regulations(db: Session, officer: User) -> int:
     for path in sorted((DATA / "regulations").glob("*.txt")):
         content = path.read_text(encoding="utf-8")
         document_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
-        if db.scalar(select(RegulationDocument).where(RegulationDocument.document_hash == document_hash)):
+        existing = db.scalar(select(RegulationDocument).where(RegulationDocument.document_hash == document_hash))
+        if existing is not None:
+            # Idempotent seed: do not re-ingest healthy documents, but recover a
+            # partially seeded/failed one instead of silently skipping it.
+            if existing.processing_status != ProcessingStatus.FAILED:
+                continue
+            service.process_document(existing.id, officer, force=True)
+            service.extract_obligations(existing.id, officer, force=True)
+            count += 1
             continue
         title = path.stem.replace("_", " ")
         from ..models import RegulationDocument as Doc
@@ -149,6 +156,13 @@ def seed() -> dict:
         controls = seed_controls(db, officer)
         workflow_results = []
         for document in db.scalars(select(RegulationDocument).order_by(RegulationDocument.id)).all():
+            already_analysed = any(
+                obligation.findings
+                for clause in document.clauses
+                for obligation in clause.obligations
+            )
+            if already_analysed:
+                continue
             workflow_results.append(WorkflowService(db).run_analysis(document.id, officer))
         findings_count = db.query(Finding).count()
         actions_count = db.query(ActionItem).count()

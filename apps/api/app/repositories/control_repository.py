@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from ..models import Control, User
 from .base import BaseRepository
@@ -15,7 +14,7 @@ class ControlRepository(BaseRepository[Control]):
             select(Control, User.name.label("owner_name")).outerjoin(User, Control.owner_id == User.id).order_by(Control.control_code)
         ).all()
         return [
-            {**row.Control.__dict__, "owner_name": row.owner_name}
+            {**self._row_dict(row.Control), "owner_name": row.owner_name}
             for row in rows
         ]
 

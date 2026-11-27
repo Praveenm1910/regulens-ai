@@ -1,11 +1,9 @@
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
-from datetime import date
-
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 
 from ..models import ActionItem, Finding, User
 from .base import BaseRepository
@@ -51,7 +49,7 @@ class ActionRepository(BaseRepository[ActionItem]):
         rows = self.db.execute(query.offset((page - 1) * page_size).limit(page_size)).all()
         return [
             {
-                **row.ActionItem.__dict__,
+                **self._row_dict(row.ActionItem),
                 "assigned_owner_name": row.owner_name,
                 "severity": row.severity,
                 "finding_gap": row.gap_description,
@@ -64,7 +62,7 @@ class ActionRepository(BaseRepository[ActionItem]):
         if row is None:
             return None
         return {
-            **row.ActionItem.__dict__,
+            **self._row_dict(row.ActionItem),
             "assigned_owner_name": row.owner_name,
             "severity": row.severity,
             "finding_gap": row.gap_description,

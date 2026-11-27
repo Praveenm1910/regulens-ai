@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import Any
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 
 from ..models import AuditLog, User
 from .base import BaseRepository
@@ -33,10 +32,14 @@ class AuditRepository(BaseRepository[AuditLog]):
         if filters.get("search"):
             query = query.where(AuditLog.action.ilike(f"%{filters['search']}%"))
         total = self.db.scalar(select(func.count()).select_from(query.subquery())) or 0
-        sort_column = getattr(AuditLog, sort_by) if sort_by in AuditLog.__table__.columns else AuditLog.timestamp
+        sort_column = (
+            getattr(AuditLog, sort_by)
+            if sort_by and sort_by in AuditLog.__table__.columns.keys()
+            else AuditLog.timestamp
+        )
         query = query.order_by(sort_column.asc() if sort_order == "asc" else sort_column.desc())
         rows = self.db.execute(query.offset((page - 1) * page_size).limit(page_size)).all()
         return [
-            {**row.AuditLog.__dict__, "user_name": row.user_name}
+            {**self._row_dict(row.AuditLog), "user_name": row.user_name}
             for row in rows
         ], int(total)

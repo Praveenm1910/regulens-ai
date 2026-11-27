@@ -31,11 +31,20 @@ class TokenResponse(BaseModel):
 class UserOut(ORMModel):
     id: int
     name: str
+    first_name: str | None = None
+    last_name: str | None = None
     email: str
+    phone: str | None = None
+    job_title: str | None = None
     role: UserRole
     department: str | None = None
+    organization: str | None = None
+    avatar_url: str | None = None
+    timezone: str = "UTC"
+    preferred_language: str = "en"
     is_active: bool
     created_at: datetime
+    updated_at: datetime | None = None
 
 
 TokenResponse.model_rebuild()

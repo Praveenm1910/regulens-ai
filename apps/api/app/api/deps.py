@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Generator
+from collections.abc import Callable
 
 from fastapi import Depends, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -17,11 +17,14 @@ from ..services import (
     ActionPlanService,
     AuditService,
     AuthService,
+    ConfigurationService,
     ControlService,
     DashboardService,
     FindingService,
+    NotificationService,
     ObligationService,
     PolicyService,
+    ProfileService,
     QAService,
     RegulationService,
     ReviewService,
@@ -55,6 +58,9 @@ def require_roles(*roles: UserRole) -> Callable:
         return user
 
     return dependency
+
+
+require_admin = require_roles(UserRole.ADMIN)
 
 
 def pagination(
@@ -108,6 +114,18 @@ def get_dashboard_service(db: Session = Depends(get_db)) -> DashboardService:
 
 def get_qa_service(db: Session = Depends(get_db)) -> QAService:
     return QAService(db)
+
+
+def get_configuration_service(db: Session = Depends(get_db)) -> ConfigurationService:
+    return ConfigurationService(db)
+
+
+def get_profile_service(db: Session = Depends(get_db)) -> ProfileService:
+    return ProfileService(db)
+
+
+def get_notification_service(db: Session = Depends(get_db)) -> NotificationService:
+    return NotificationService(db)
 
 
 def get_request_context(request: Request) -> dict:
