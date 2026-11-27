@@ -50,12 +50,12 @@ services:
   # =========================================================================
   # 2. React / Vite Web Frontend (Render Static Site with Global CDN)
   # =========================================================================
-  - type: static
+  - type: web
     name: regulens-web
-    plan: free # Free static hosting with fast edge distribution
+    runtime: static
     rootDir: apps/web
     buildCommand: npm install && npm run build
-    publishDir: dist
+    staticPublishPath: ./dist
     autoDeploy: true
     routes:
       - type: rewrite
