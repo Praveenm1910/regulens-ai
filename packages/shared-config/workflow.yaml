@@ -1,0 +1,47 @@
+# Configuration-driven regulatory workflow. Steps can be disabled or re-ordered
+# without touching business logic. "optional" steps allow partial completion.
+workflow:
+  name: regulatory_analysis
+  continue_on_failure: true
+  steps:
+    - name: document_ingestion
+      enabled: true
+      retries: 1
+      optional: false
+    - name: clause_extraction
+      enabled: true
+      retries: 1
+      optional: false
+    - name: obligation_extraction
+      enabled: true
+      retries: 1
+      optional: false
+    - name: policy_retrieval
+      enabled: true
+      retries: 1
+      optional: true
+    - name: control_mapping
+      enabled: true
+      retries: 1
+      optional: true
+    - name: gap_analysis
+      enabled: true
+      retries: 1
+      optional: false
+    - name: risk_assessment
+      enabled: true
+      retries: 1
+      optional: true
+    - name: action_plan_generation
+      enabled: true
+      retries: 1
+      optional: true
+    - name: citation_verification
+      enabled: true
+      retries: 0
+      optional: false
+    # Human review is a distinct state transition (no automatic approval).
+    - name: human_review
+      enabled: true
+      retries: 0
+      optional: true

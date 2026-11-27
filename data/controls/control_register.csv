@@ -1,0 +1,19 @@
+control_code,control_name,description,department,owner_email,implementation_status,evidence_reference
+CTL-001,Cyber resilience policy,Board-approved cyber resilience policy covering identify/protect/detect/respond/recover,IT Security,owner@regulens.demo,IMPLEMENTED,POL-CYBER-2.1
+CTL-002,Cyber crisis management plan,Documented and periodically reviewed cyber crisis management plan,IT Security,owner@regulens.demo,PARTIALLY_IMPLEMENTED,CCMP-2024
+CTL-003,Incident reporting workflow,Process to report confirmed cyber incidents within required timelines,IT Security,owner@regulens.demo,NOT_IMPLEMENTED,
+CTL-004,Log retention,System logs retained and protected for the mandated period,IT Security,owner@regulens.demo,IMPLEMENTED,LOG-RETENTION-CONFIG
+CTL-005,Critical asset inventory,Inventory of critical information assets with quarterly review,IT Security,owner@regulens.demo,PARTIALLY_IMPLEMENTED,ASSET-REGISTER
+CTL-006,Incident tabletop exercise,Annual tabletop exercise with documented observations,IT Security,owner@regulens.demo,NOT_IMPLEMENTED,
+CTL-007,Monthly credit exposure statement,Monthly reporting of consolidated credit exposure,Finance,,IMPLEMENTED,CREDIT-MONTHLY
+CTL-008,Board approval for risk weights,Board approval recorded before changing internally assigned risk weights,Finance,,NOT_IMPLEMENTED,
+CTL-009,Exposure records retention,Supporting records retained for 36 months,Finance,,IMPLEMENTED,RETENTION-POLICY-3.0
+CTL-010,Discrepancy escalation,Material reporting discrepancies escalated within prescribed timelines,Finance,,PARTIALLY_IMPLEMENTED,ESCALATION-LOG
+CTL-011,Material information disclosure,Disclosure of price sensitive information to exchanges,Compliance,officer@regulens.demo,IMPLEMENTED,DISCLOSURE-REGISTER
+CTL-012,Insider trading pre-clearance,Pre-clearance of employee trades and record retention,Compliance,officer@regulens.demo,IMPLEMENTED,PRE-CLEARANCE-LOG
+CTL-013,Data processor register,Register of external data processors reviewed every six months,Legal,,NOT_IMPLEMENTED,
+CTL-014,Consent management,Explicit consent captured before sharing personal data with processors,Legal,,PARTIALLY_IMPLEMENTED,CONSENT-UI
+CTL-015,Personal data breach notification,Process to intimate personal data breaches to regulators and principals,Legal,,NOT_IMPLEMENTED,
+CTL-016,Data protection officer,Appointed officer with published contact details,Legal,,IMPLEMENTED,DPO-CONTACT
+CTL-017,Vendor risk assessment,Approval of external cloud tools through vendor risk assessment,Procurement,owner@regulens.demo,PARTIALLY_IMPLEMENTED,VRA-CHECKLIST
+CTL-018,Consent withdrawal,Mechanism to action consent withdrawal requests within prescribed timeline,Legal,,NOT_IMPLEMENTED,

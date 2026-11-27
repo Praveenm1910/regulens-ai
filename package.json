@@ -1,0 +1,16 @@
+{
+  "name": "regulens-ai",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ReguLens AI – Regulatory Change & Compliance Copilot",
+  "scripts": {
+    "dev": "npm run dev --prefix apps/web",
+    "build": "npm run build --prefix apps/web",
+    "test": "npm run test --prefix apps/web",
+    "lint": "npm run lint --prefix apps/web",
+    "format": "prettier --write \"apps/web/src/**/*.{ts,tsx}\""
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2"
+  }
+}

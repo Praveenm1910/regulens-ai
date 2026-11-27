@@ -1,0 +1,13 @@
+SYNTHETIC DEMO DATA – NOT AN OFFICIAL REGULATORY INTERPRETATION
+Regulator: IRDAI
+Document type: Circular
+Circular number: SYN-IRDAI-DATA-2024-04
+Publication date: 02/09/2024
+
+1. Insurers shall obtain explicit consent from policyholders before sharing customer personal data with any external service provider.
+
+2. Insurers shall maintain a register of all external data processors and shall review the register every six months.
+
+3. Any unauthorised disclosure of policyholder data shall be intimated to the regulator within 24 hours of discovery.
+
+4. The customer service department shall train all frontline personnel on data minimisation principles within 45 days of publication of this synthetic circular.

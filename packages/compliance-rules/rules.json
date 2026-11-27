@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "description": "Transparent advisory rules used by the mock provider and as hints to LLM agents. These are not legal interpretations.",
+  "severity_keywords": {
+    "CRITICAL": ["penalty", "prohibition", "imprisonment", "immediately", "stop", "suspend", "breach notification"],
+    "HIGH": ["must", "shall", "mandatory", "within 7 days", "within 15 days", "board approval", "cyber incident"],
+    "MEDIUM": ["within 30 days", "quarterly", "periodic", "review", "disclose"],
+    "LOW": ["may", "advisory", "guidance", "encouraged"]
+  },
+  "deadline_patterns": [
+    "within\\s+(?:a\\s+)?(\\d+)\\s+(day|days|week|weeks|month|months|hour|hours)",
+    "by\\s+(\\d{1,2}[/-]\\d{1,2}[/-]\\d{4})",
+    "on\\s+or\\s+before\\s+(\\d{1,2}[/-]\\d{1,2}[/-]\\d{4})"
+  ],
+  "obligation_markers": ["shall", "must", "required to", "is required", "needs to", "mandatory", "shall not", "must not"],
+  "mapping_phrases": ["covered", "in accordance with", "as per", "comply with", "approved by", "maintain records", "periodic review"],
+  "disclaimer": "SYNTHETIC DEMO DATA – NOT AN OFFICIAL REGULATORY INTERPRETATION"
+}

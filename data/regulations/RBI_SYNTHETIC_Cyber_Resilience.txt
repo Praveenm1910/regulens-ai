@@ -1,0 +1,16 @@
+SYNTHETIC DEMO DATA – NOT AN OFFICIAL REGULATORY INTERPRETATION
+Regulator: RBI
+Document type: Circular
+Circular number: SYN-RBI-CYBER-2024-01
+Publication date: 12/04/2024
+Effective date: 01/07/2024
+
+1. Regulated entities shall establish a board-approved cyber resilience policy covering identification, protection, detection, response and recovery activities within 30 days of publication of this synthetic circular.
+
+2. The Board of Directors shall review the cyber crisis management plan at least quarterly and record the minutes of such review as evidence.
+
+3. Regulated entities shall report any confirmed cyber incident to the regulator within 6 hours of confirmation and shall preserve related logs for a minimum period of 180 days.
+
+4. The IT / Information Security function shall maintain an inventory of critical information assets and shall update the inventory every quarter.
+
+5. Entities shall conduct a tabletop exercise for incident response at least once every financial year and shall document the observations.

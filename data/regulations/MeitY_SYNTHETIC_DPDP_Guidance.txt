@@ -1,0 +1,17 @@
+SYNTHETIC DEMO DATA – NOT AN OFFICIAL REGULATORY INTERPRETATION
+Regulator: MeitY
+Document type: Guidelines
+Circular number: SYN-MEITY-DPDP-2024-05
+Publication date: 11/11/2024
+
+1. Data fiduciaries shall maintain a record of processing activities for all personal data handled by their systems.
+
+2. Data fiduciaries shall implement appropriate technical and organisational measures to prevent personal data breaches and shall review such measures annually.
+
+3. A personal data breach shall be intimated to the Data Protection Board and affected data principals without delay, and in any case within 72 hours of becoming aware of the breach.
+
+4. Data fiduciaries shall appoint a data protection officer and shall publish the contact details of that officer on their website within 30 days of appointment.
+
+5. External cloud tools shall not be used for storing customer personal data unless the tool has been approved through the internal vendor risk assessment process and a data processing agreement is in place.
+
+6. Data principals shall be given a clear mechanism to withdraw consent, and the withdrawal request shall be actioned within 15 days.

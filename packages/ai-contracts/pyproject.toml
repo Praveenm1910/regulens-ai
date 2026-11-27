@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-contracts"
+version = "1.0.0"
+description = "Shared, validated structured-output contracts for ReguLens AI agents"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.10"]
+
+[tool.setuptools]
+packages = ["ai_contracts"]

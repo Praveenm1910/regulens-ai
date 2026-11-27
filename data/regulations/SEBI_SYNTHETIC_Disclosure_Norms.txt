@@ -1,0 +1,13 @@
+SYNTHETIC DEMO DATA – NOT AN OFFICIAL REGULATORY INTERPRETATION
+Regulator: SEBI
+Document type: Circular
+Circular number: SYN-SEBI-DISC-2024-03
+Publication date: 18/07/2024
+
+1. Listed entities shall disclose material information to the stock exchanges within 12 hours of occurrence of the event.
+
+2. The compliance officer shall maintain a register of price-sensitive information and shall restrict access to persons with a legitimate need.
+
+3. Entities shall publish a quarterly statement confirming that insider trading prevention controls have been reviewed by the audit committee.
+
+4. All employees dealing in securities of the entity must pre-clear their trades through the compliance function and must hold the approval record for three years.

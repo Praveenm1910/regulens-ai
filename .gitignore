@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Builds
+dist/
+build/
+*.egg-info/
+coverage/
+htmlcov/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data
+uploads/
+*.log
+.testdata/
+test-results/
+playwright-report/
+
+# Editors
+.vscode/
+.idea/
+.DS_Store

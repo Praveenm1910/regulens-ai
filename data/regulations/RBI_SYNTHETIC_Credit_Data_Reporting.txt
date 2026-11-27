@@ -1,0 +1,13 @@
+SYNTHETIC DEMO DATA – NOT AN OFFICIAL REGULATORY INTERPRETATION
+Regulator: RBI
+Document type: Circular
+Circular number: SYN-RBI-CREDIT-2024-02
+Publication date: 05/06/2024
+
+1. Every reporting entity shall submit a consolidated credit exposure statement by the 15th day of each month in the prescribed synthetic format.
+
+2. The credit department shall obtain board approval before revising any internally assigned risk weight for a counterparty category.
+
+3. Reporting entities shall maintain records supporting each reported exposure for at least 36 months from the date of submission.
+
+4. Any material discrepancy detected in a submitted statement shall be reported to the regulator within 7 working days of detection.

@@ -1,0 +1,7 @@
+system_id,system_name,owner_department,data_classification,external_vendor,processing_purpose
+SYS-001,Core Banking Platform,IT Operations,Customer Personal Data,No,Account servicing
+SYS-002,Compliance Register,Compliance,Regulatory Records,No,Obligation tracking
+SYS-003,Incident Management Tool,IT Security,Security Logs,No,Incident response
+SYS-004,Analytics Cloud Workspace,Data Science,Customer Personal Data,Yes,Reporting analytics
+SYS-005,HR Management System,Human Resources,Employee Data,Yes,HR operations
+SYS-006,Document Repository,Compliance,Regulatory Records,No,Evidence storage
