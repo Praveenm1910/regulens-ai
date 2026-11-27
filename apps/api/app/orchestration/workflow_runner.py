@@ -120,6 +120,19 @@ class WorkflowRunner:
             finished_at=datetime.utcnow(),
         )
         self.step_runs.create(row)
+        try:
+            from ..core.realtime import realtime_broadcaster
+            realtime_broadcaster.broadcast_sync(
+                "WORKFLOW_STEP_COMPLETED",
+                {
+                    "run_id": run_id,
+                    "step_name": outcome.step_name,
+                    "status": outcome.status,
+                    "attempts": outcome.attempts,
+                },
+            )
+        except Exception:
+            pass
 
 
 def ensure_serialisable(value):

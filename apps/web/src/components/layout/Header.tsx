@@ -1,7 +1,8 @@
-import { Menu, Moon, Sun, LogOut, Monitor } from 'lucide-react';
+import { Menu, Moon, Sun, LogOut, Monitor, Radio } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/lib/auth';
 import { useTheme, type Theme } from '@/lib/theme';
+import { useRealtime } from '@/lib/realtime';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ const themeOptions: { value: Theme; label: string; icon: typeof Sun }[] = [
 export function Header({ onMenuClick }: { onMenuClick: () => void }) {
   const { user, logout } = useAuth();
   const { theme, setTheme, resolvedTheme } = useTheme();
+  const { isConnected } = useRealtime();
   const ThemeIcon = resolvedTheme === 'dark' ? Moon : Sun;
 
   return (
@@ -31,6 +33,17 @@ export function Header({ onMenuClick }: { onMenuClick: () => void }) {
         </div>
       </div>
       <div className="flex items-center gap-2">
+        <div
+          title={isConnected ? 'Real-Time: Connected to Compliance Stream' : 'Connecting to Real-Time Stream...'}
+          className="hidden md:flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+        >
+          <span
+            className={`inline-block h-2 w-2 rounded-full ${
+              isConnected ? 'bg-emerald-500 shadow-sm shadow-emerald-500/50 animate-pulse' : 'bg-amber-400'
+            }`}
+          />
+          <span>{isConnected ? 'Real-Time' : 'Connecting...'}</span>
+        </div>
         <div className="hidden items-center rounded-md border border-slate-200 p-0.5 dark:border-slate-700 sm:flex" role="group" aria-label="Theme">
           {themeOptions.map(({ value, label, icon: Icon }) => (
             <button

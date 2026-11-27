@@ -89,7 +89,12 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   try {
     response = await fetch(`${API_BASE_URL}${path}`, { ...rest, headers: requestHeaders, body: payload });
   } catch (error) {
-    throw new ApiError(0, error instanceof Error ? error.message : 'Network request failed');
+    const rawMsg = error instanceof Error ? error.message : 'Network request failed';
+    const isNetwork = rawMsg.toLowerCase().includes('fetch') || rawMsg.toLowerCase().includes('network');
+    const userMsg = isNetwork
+      ? `Cannot connect to server at ${API_BASE_URL}. If deploying to cloud (such as Render), the backend may take 30–60s to boot. Please wait a moment and retry.`
+      : rawMsg;
+    throw new ApiError(0, userMsg);
   }
 
   const text = await response.text();
@@ -124,4 +129,14 @@ export const api = {
     }),
   me: () => apiFetch<import('../types/api').User>('/auth/me'),
   health: () => apiFetch<import('../types/api').HealthResponse>('/health', { auth: false }),
+  checkConnection: async (): Promise<boolean> => {
+    try {
+      const base = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+      const healthUrl = base ? `${base}/healthz` : '/healthz';
+      const res = await fetch(healthUrl, { method: 'GET' });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  },
 };

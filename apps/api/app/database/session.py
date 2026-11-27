@@ -8,12 +8,26 @@ from sqlalchemy.orm import Session, sessionmaker
 from ..core.config import settings
 from .base import Base
 
-connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
+is_sqlite = settings.database_url.startswith("sqlite")
+connect_args = {"check_same_thread": False} if is_sqlite else {}
+
+engine_kwargs: dict = {
+    "pool_pre_ping": True,
+    "connect_args": connect_args,
+    "future": True,
+}
+
+if not is_sqlite:
+    # Production connection pool parameters for cloud PostgreSQL (Render, RDS, Supabase)
+    engine_kwargs.update({
+        "pool_recycle": 1800,
+        "pool_size": 10,
+        "max_overflow": 20,
+    })
+
 engine = create_engine(
     settings.database_url,
-    pool_pre_ping=True,
-    connect_args=connect_args,
-    future=True,
+    **engine_kwargs,
 )
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False, future=True)
 

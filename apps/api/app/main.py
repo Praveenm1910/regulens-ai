@@ -16,6 +16,7 @@ from .core.config import PROJECT_ROOT, settings
 from .core.exceptions import ReguLensError
 from .core.keep_alive import KeepAliveService
 from .core.logging import configure_logging
+from .core.regulatory_monitor import RegulatoryMonitorService
 from .database.session import get_db
 from .services import ConfigurationService
 
@@ -32,23 +33,15 @@ app = FastAPI(
     ),
 )
 
-cors_origins = settings.cors_origin_list
-if "*" in cors_origins:
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origin_regex=r"^https?://.*",
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
-else:
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=cors_origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+# Production CORS: allow any origin matching http:// or https:// with credentials and all headers
+app.add_middleware(
+    CORSMiddleware,
+    allow_origin_regex=r"^https?://.*",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["*"],
+)
 
 
 @app.exception_handler(ReguLensError)
@@ -119,39 +112,50 @@ async def startup_event() -> None:
         app.state.keep_alive = keep_alive
         keep_alive.start()
 
+    # Start background real-time regulatory monitor
+    monitor = RegulatoryMonitorService(interval_seconds=120)
+    app.state.regulatory_monitor = monitor
+    monitor.start()
+
 
 @app.on_event("shutdown")
 async def shutdown_event() -> None:
     keep_alive = getattr(app.state, "keep_alive", None)
     if keep_alive:
         keep_alive.stop()
+    monitor = getattr(app.state, "regulatory_monitor", None)
+    if monitor:
+        monitor.stop()
 
 
-# Check if built React frontend exists for unified single-service deployments
+# Mount React SPA if built distribution exists
 static_dist_path = PROJECT_ROOT / "apps" / "web" / "dist"
 if static_dist_path.exists() and (static_dist_path / "index.html").exists():
     assets_dir = static_dist_path / "assets"
     if assets_dir.exists():
         app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
+    @app.get("/", include_in_schema=False)
+    async def serve_root():
+        return FileResponse(str(static_dist_path / "index.html"))
+
     @app.get("/{full_path:path}", include_in_schema=False)
     async def serve_spa(full_path: str):
-        if full_path.startswith("api/") or full_path.startswith("docs") or full_path.startswith("openapi.json"):
+        if full_path.startswith(("api/", "docs", "openapi.json", "healthz")):
             raise HTTPException(status_code=404, detail="Not found")
         file_path = static_dist_path / full_path
         if file_path.exists() and file_path.is_file():
             return FileResponse(str(file_path))
         return FileResponse(str(static_dist_path / "index.html"))
-
-
-@app.get("/")
-def root(db: Session = Depends(get_db)) -> dict:
-    config = ConfigurationService(db)
-    return {
-        "name": config.value("general.application_name", "ReguLens AI"),
-        "version": "1.0.0",
-        "docs": "/docs",
-        "api": "/api/v1",
-        "health": "/healthz",
-        "disclaimer": "AI-generated interpretations require qualified compliance review.",
-    }
+else:
+    @app.get("/")
+    def root(db: Session = Depends(get_db)) -> dict:
+        config = ConfigurationService(db)
+        return {
+            "name": config.value("general.application_name", "ReguLens AI"),
+            "version": "1.0.0",
+            "docs": "/docs",
+            "api": "/api/v1",
+            "health": "/healthz",
+            "disclaimer": "AI-generated interpretations require qualified compliance review.",
+        }

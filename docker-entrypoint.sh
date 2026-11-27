@@ -6,6 +6,20 @@ echo " Starting ReguLens AI Container"
 echo " Environment: ${APP_ENV:-production}"
 echo "=========================================================="
 
+# Wait for PostgreSQL database to accept connections
+echo "[0/3] Checking database connectivity..."
+MAX_RETRIES=20
+RETRY_COUNT=0
+until python -c "from app.database.session import engine; from sqlalchemy import text; engine.connect().execute(text('SELECT 1'))" > /dev/null 2>&1; do
+    RETRY_COUNT=$((RETRY_COUNT + 1))
+    if [ "$RETRY_COUNT" -ge "$MAX_RETRIES" ]; then
+        echo "Database connectivity check reached retry limit ($MAX_RETRIES). Proceeding to migrations..."
+        break
+    fi
+    echo "Waiting for database to be ready ($RETRY_COUNT/$MAX_RETRIES)..."
+    sleep 2
+done
+
 # Run database migrations
 echo "[1/3] Running database migrations (alembic upgrade head)..."
 if alembic upgrade head; then

@@ -120,6 +120,20 @@ class ReviewService:
             title=f"Finding review {decision.value.lower()}",
             message=f"Finding {finding.id} was {decision.value.lower()}.",
         )
+        try:
+            from ..core.realtime import realtime_broadcaster
+            realtime_broadcaster.broadcast_sync(
+                "FINDING_REVIEWED",
+                {
+                    "finding_id": finding.id,
+                    "reviewer_id": user.id,
+                    "reviewer_name": user.name,
+                    "decision": decision.value,
+                    "severity": getattr(finding.severity, "value", str(finding.severity)),
+                },
+            )
+        except Exception:
+            pass
         return {
             "id": review.id,
             "finding_id": finding.id,

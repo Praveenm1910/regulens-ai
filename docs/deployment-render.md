@@ -9,20 +9,23 @@ This guide explains how to deploy **ReguLens AI** to [Render](https://render.com
 ```text
   [ User Browser ]
          │
-         ├───▶ [ Render Static Site: regulens-web ] (React 18 / Vite on Global Edge CDN)
-         │       └── Pre-configured API Base URL: https://regulens-api.onrender.com/api/v1
-         │
-         ▼
-  [ Render Web Service: regulens-api ] (Docker Container, Python 3.13, FastAPI)
-         │  ├── Automatic Database Migrations (alembic upgrade head)
+         ▼ (Single-Origin, Zero-CORS Access)
+  [ Render Web Service: regulens-api ] (Unified Docker Container: Node 22 + Python 3.13)
+         │  ├── React 18 / Vite Frontend (Served directly with SPA routing)
+         │  ├── FastAPI /api/v1 Endpoints & Swagger /docs
+         │  ├── Real-Time Server-Sent Events (/api/v1/realtime/stream)
+         │  ├── Automatic DB Connectivity Wait & Migrations (alembic upgrade head)
          │  ├── Synthetic Compliance Data Seeding (python -m app.database.seed)
-         │  ├── Tesseract OCR + PyMuPDF Ingestion
+         │  ├── Tesseract OCR + PyMuPDF Regulatory Ingestion
          │  └── In-App 24/7 Keep-Alive Service (Background self-pings every 10 mins)
          │
          ▼
   [ Render PostgreSQL: regulens-db ] (Managed PostgreSQL 16+)
-         └── Normalized connection string (postgresql+psycopg://)
+         └── Auto-normalized connection string (postgresql+psycopg://)
 ```
+
+> **Why Unified Deployment Eliminates "Failed to fetch":**
+> By building the frontend directly into the container and serving it alongside FastAPI, requests to `/api/v1/auth/login` are **same-origin**. There are zero CORS complications, zero build-time environment variable race conditions, and zero network hops. Everything works seamlessly on `https://regulens-api.onrender.com`.
 
 ---
 

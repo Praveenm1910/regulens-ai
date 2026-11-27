@@ -10,7 +10,8 @@ databases:
 
 services:
   # =========================================================================
-  # 1. FastAPI Backend API Service (Docker Container with Python 3.13)
+  # 1. FastAPI Unified Fullstack Web Service (Docker Container with Python 3.13)
+  #    Serves React Frontend, FastAPI /api/v1, Real-time SSE, and Swagger docs
   # =========================================================================
   - type: web
     name: regulens-api
@@ -34,9 +35,9 @@ services:
       - key: VECTOR_BACKEND
         value: python # Portable vector search, no pgvector extension requirement
       - key: CORS_ORIGINS
-        value: "*" # Automatically handled with safe regex matching
+        value: "*" # Safe wildcard handled via regex
       - key: KEEP_ALIVE_ENABLED
-        value: "true" # Enables self-pinging loop to stay awake 24/7
+        value: "true" # Enables 24/7 background self-pinging loop
       - key: KEEP_ALIVE_INTERVAL_SECONDS
         value: "600" # Pings every 10 mins (Render free tier sleeps at 15 mins)
       - key: DEMO_MODE
@@ -48,7 +49,7 @@ services:
           property: host
 
   # =========================================================================
-  # 2. React / Vite Web Frontend (Render Static Site with Global CDN)
+  # 2. React / Vite Web Frontend (Optional Decoupled Render Static Site CDN)
   # =========================================================================
   - type: web
     name: regulens-web
